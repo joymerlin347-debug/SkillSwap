@@ -65,13 +65,16 @@ def test_registration_password_hash_and_validation(app, client):
     assert user["password_hash"] != "valid-password-123"
     assert check_password_hash(user["password_hash"], "valid-password-123")
 
-    bad = client.post("/register", data={
-        "csrf_token": csrf_token(client, "/register"), "name": "Bad", "email": "not-an-email", "password": "short",
+    # Registration redirects authenticated users; validate invalid and duplicate
+    # submissions with a separate anonymous client to exercise the form handler.
+    anonymous = app.test_client()
+    bad = anonymous.post("/register", data={
+        "csrf_token": csrf_token(anonymous, "/register"), "name": "Bad", "email": "not-an-email", "password": "short",
     })
     assert bad.status_code == 200
     assert b"valid email" in bad.data
-    duplicate = client.post("/register", data={
-        "csrf_token": csrf_token(client, "/register"), "name": "Avery Again", "email": "avery@EXAMPLE.edu",
+    duplicate = anonymous.post("/register", data={
+        "csrf_token": csrf_token(anonymous, "/register"), "name": "Avery Again", "email": "avery@EXAMPLE.edu",
         "password": "valid-password-123",
     })
     assert duplicate.status_code == 200
@@ -80,7 +83,8 @@ def test_registration_password_hash_and_validation(app, client):
 
 def test_login_logout_and_protected_routes(client):
     register(client, "Login Student", "login@example.edu")
-    token = csrf_token(client, "/logout")
+    # /logout only accepts POST, so fetch the token from a normal authenticated page.
+    token = csrf_token(client, "/dashboard")
     client.post("/logout", data={"csrf_token": token}, follow_redirects=True)
     login_token = csrf_token(client, "/login")
     failed = client.post("/login", data={
@@ -129,11 +133,12 @@ def test_reciprocal_matches_and_dashboard_total(client):
         add_skill(peer, "python", "learn")
     nonmatch = client.application.test_client()
     register(nonmatch, "Non Match", "nonmatch@example.edu")
-    add_skill(nonmatch, "Design", "teach")
+    # Photography does not reciprocate with either of the owner's skills.
+    add_skill(nonmatch, "Photography", "teach")
 
     dashboard = client.get("/dashboard")
     assert dashboard.status_code == 200
-    assert b'>4</span><span class="stat-label">Skill matches' in dashboard.data
+    assert b'<span class="stat-value">4</span><span class="stat-label">Skill matches to explore</span>' in dashboard.data
     assert dashboard.data.count(b"Could swap skills") == 3
     matches = client.get("/matches")
     assert matches.status_code == 200
