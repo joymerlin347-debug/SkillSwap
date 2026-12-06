@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5faf6">
+  <title>{% block title %}SkillSwap{% endblock %} · SkillSwap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-icon">S</span><span>skill<span class="brand-accent">swap</span></span></a>
+    {% if current_user %}
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{{ url_for('matches') }}" class="{% if request.endpoint == 'matches' %}active{% endif %}">Matches</a>
+      <a href="{{ url_for('explore') }}" class="{% if request.endpoint == 'explore' %}active{% endif %}">Explore</a>
+      <a href="{{ url_for('connections') }}" class="{% if request.endpoint == 'connections' %}active{% endif %}">Connections</a>
+      <a href="{{ url_for('learning_sessions') }}" class="{% if request.endpoint == 'learning_sessions' %}active{% endif %}">Sessions</a>
+      <a href="{{ url_for('skills') }}" class="{% if request.endpoint == 'skills' %}active{% endif %}">My skills</a>
+    </nav>
+    <div class="user-menu"><span class="avatar">{{ current_user.name[:1]|upper }}</span><span class="user-name">{{ current_user.name }}</span><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button" type="submit">Log out</button></form></div>
+    {% else %}
+    <nav class="guest-nav"><a href="{{ url_for('login') }}">Log in</a><a class="button button-small" href="{{ url_for('register') }}">Join SkillSwap <span>↗</span></a></nav>
+    {% endif %}
+  </header>
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}" role="status">{{ message }}<button type="button" class="flash-close" aria-label="Dismiss message">×</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer"><span>© {{ 2026 }} SkillSwap</span><span>Good things grow when we learn together <span class="footer-heart">♥</span></span></footer>
+</body>
+</html>

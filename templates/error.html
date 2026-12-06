@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}{{ code }}{% endblock %}{% block content %}<section class="content-panel empty-large error-page"><span class="error-code">{{ code }}</span><h1>Well, that took a wrong turn.</h1><p>{{ message }}</p><a class="button" href="{{ url_for('index') }}">Back to SkillSwap <span>↗</span></a></section>{% endblock %}
