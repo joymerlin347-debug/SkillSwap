@@ -30,6 +30,18 @@ CREATE TABLE IF NOT EXISTS connections (
     UNIQUE(requester_id, recipient_id)
 );
 
+-- Enforce one connection/request row per unordered pair, regardless of direction.
+CREATE TRIGGER IF NOT EXISTS prevent_duplicate_connection_pair
+BEFORE INSERT ON connections
+WHEN EXISTS (
+    SELECT 1 FROM connections
+    WHERE min(requester_id, recipient_id) = min(NEW.requester_id, NEW.recipient_id)
+      AND max(requester_id, recipient_id) = max(NEW.requester_id, NEW.recipient_id)
+)
+BEGIN
+    SELECT RAISE(ABORT, 'connection pair already exists');
+END;
+
 CREATE TABLE IF NOT EXISTS learning_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     connection_id INTEGER NOT NULL REFERENCES connections(id) ON DELETE CASCADE,
