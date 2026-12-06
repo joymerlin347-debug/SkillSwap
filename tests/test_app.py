@@ -133,7 +133,7 @@ def test_reciprocal_matches_and_dashboard_total(client):
 
     dashboard = client.get("/dashboard")
     assert dashboard.status_code == 200
-    assert b">4</span><span class="stat-label">Skill matches" in dashboard.data
+    assert b'>4</span><span class="stat-label">Skill matches' in dashboard.data
     assert dashboard.data.count(b"Could swap skills") == 3
     matches = client.get("/matches")
     assert matches.status_code == 200
