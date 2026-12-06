@@ -45,7 +45,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         db.executescript((BASE_DIR / "schema.sql").read_text(encoding="utf-8"))
         db.commit()
 
-    app.cli.add_command(lambda: init_db(), "init-db")
+    @app.cli.command("init-db")
+    def init_db_command() -> None:
+        """Create the SQLite tables if they do not already exist."""
+        init_db()
 
     @app.before_request
     def load_user_and_check_csrf() -> None:
@@ -143,7 +146,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             (g.user["id"], g.user["id"], g.user["id"]),
         ).fetchall()
         matches = find_matches(db, g.user["id"])
-        return render_template("dashboard.html", skills=my_skills, requests_count=requests_count, upcoming=upcoming, matches=matches[:3])
+        return render_template("dashboard.html", skills=my_skills, requests_count=requests_count, match_count=len(matches), upcoming=upcoming, matches=matches[:3])
 
     def find_matches(db: sqlite3.Connection, user_id: int) -> list[dict]:
         mine = db.execute("SELECT name, mode FROM skills WHERE user_id = ?", (user_id,)).fetchall()
@@ -245,7 +248,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             flash("Connection request sent.", "success")
         except sqlite3.IntegrityError:
             flash("A connection request already exists between you.", "info")
-        return redirect(request.referrer if request.referrer and request.referrer.startswith("/") else url_for("connections"))
+        referrer = request.referrer or ""
+        return redirect(referrer if referrer.startswith("/") and not referrer.startswith("//") else url_for("connections"))
 
     @app.post("/connections/<int:connection_id>/<action>")
     @login_required
@@ -255,7 +259,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         status = "accepted" if action == "accept" else "declined"
         cursor = get_db().execute("UPDATE connections SET status = ? WHERE id = ? AND recipient_id = ? AND status = 'pending'", (status, connection_id, g.user["id"]))
         get_db().commit()
-        flash("Connection accepted." if action == "accept" else "Request declined.", "success" if action == "accept" else "info") if cursor.rowcount else flash("That request is no longer available.", "error")
+        if cursor.rowcount:
+            flash("Connection accepted." if action == "accept" else "Request declined.", "success" if action == "accept" else "info")
+        else:
+            flash("That request is no longer available.", "error")
         return redirect(url_for("connections"))
 
     @app.route("/sessions", methods=("GET", "POST"))
@@ -309,11 +316,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     return app
 
 
-def _get_app() -> Flask:
-    return create_app()
-
-
-app = _get_app()
+app = create_app()
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG", "0") == "1")
