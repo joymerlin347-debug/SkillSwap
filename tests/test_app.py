@@ -90,7 +90,8 @@ def test_login_logout_and_protected_routes(client):
     failed = client.post("/login", data={
         "csrf_token": login_token, "email": "login@example.edu", "password": "wrong-password",
     })
-    assert b"wasn't recognized" in failed.data
+    # Jinja HTML-escapes apostrophes in the app's flash message.
+    assert b"Email or password wasn&#39;t recognized." in failed.data
     login_token = csrf_token(client, "/login")
     success = client.post("/login", data={
         "csrf_token": login_token, "email": "LOGIN@example.edu", "password": "valid-password-123",
